@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Zakat Profesi — Kreator Konten</title>
+<style>
+  /* ============================================================
+     Kalkulator Zakat Profesi — Kreator Konten
+     Desain: buku besar (ledger). Kertas hangat, tinta hijau
+     zamrud pekat, garis emas. Tabel kalkulator adalah hero.
+     Tanpa dependensi eksternal: hanya system font stack.
+     ============================================================ */
+  :root{
+    --paper:#FBF6EC;
+    --panel:#F4ECDA;
+    --panel-2:#EFE4C8;
+    --ink:#17251E;
+    --ink-soft:#3D4A42;
+    --muted:#66766B;
+    --emerald:#0C3B2C;
+    --emerald-2:#176048;
+    --emerald-soft:#E3EDE6;
+    --gold:#A9831F;
+    --gold-bright:#C9A227;
+    --gold-soft:#F1E7C6;
+    --hairline:#D8CDB2;
+    --hairline-strong:#B9A87E;
+    --danger:#8A3324;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.6;
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:0 18px 64px}
+  :focus-visible{outline:3px solid var(--gold-bright);outline-offset:2px}
+
+  /* ---------- Masthead: seperti kepala buku, bukan banner ---------- */
+  header.masthead{padding:34px 0 10px}
+  .masthead .kicker{
+    font-size:.86rem;color:var(--emerald-2);letter-spacing:.02em;
+    margin:0 0 6px;font-weight:600;
+  }
+  .masthead h1{
+    font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;
+    font-size:clamp(1.9rem,6.2vw,3.1rem);line-height:1.12;
+    margin:0 0 10px;color:var(--emerald);font-weight:700;
+  }
+  .masthead .purpose{font-size:1.06rem;color:var(--ink-soft);max-width:62ch;margin:0 0 14px}
+  .masthead .basis{
+    border-top:3px double var(--gold);border-bottom:1px solid var(--hairline-strong);
+    padding:10px 0;font-size:.92rem;color:var(--ink-soft);
+  }
+  .masthead .basis b{color:var(--emerald);font-weight:650}
+  .masthead .basis span+span::before{content:" · ";color:var(--gold)}
+
+  section{margin-top:34px}
+  section > h2{
+    font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;
+    font-size:1.45rem;line-height:1.25;color:var(--emerald);
+    margin:0 0 4px;font-weight:700;
+  }
+  section > .lede{color:var(--muted);margin:0 0 16px;max-width:68ch;font-size:.97rem}
+
+  /* ---------- Kontrol nisab & kadar ---------- */
+  .controls{
+    display:grid;grid-template-columns:1fr;gap:16px;
+    background:var(--panel);border:1px solid var(--hairline);
+    border-top:4px solid var(--emerald);border-radius:var(--radius);
+    padding:18px;
+  }
+  @media(min-width:640px){.controls{grid-template-columns:1.1fr 1fr}}
+  .controls label.lbl{display:block;font-weight:650;margin-bottom:6px}
+  .controls .hint{font-size:.88rem;color:var(--muted);margin:6px 0 0}
+  .controls input[type=text]{
+    width:100%;padding:11px 12px;font-size:1.05rem;font-variant-numeric:tabular-nums;
+    border:1px solid var(--hairline-strong);border-radius:8px;background:#fff;color:var(--ink);
+  }
+  .rate-toggle{display:flex;gap:8px}
+  .rate-toggle button{
+    flex:1;padding:11px 10px;border-radius:8px;cursor:pointer;
+    border:1px solid var(--hairline-strong);background:#fff;color:var(--ink);
+    font:inherit;font-size:.95rem;line-height:1.35;
+  }
+  .rate-toggle button .pct{display:block;font-family:Georgia,serif;font-size:1.25rem;color:var(--emerald);font-weight:700}
+  .rate-toggle button[aria-pressed="true"]{
+    background:var(--emerald);border-color:var(--emerald);color:#F4EDD8;
+  }
+  .rate-toggle button[aria-pressed="true"] .pct{color:var(--gold-bright)}
+  .threshold-line{
+    grid-column:1/-1;border-top:1px dashed var(--hairline-strong);
+    padding-top:10px;font-size:.95rem;color:var(--ink-soft);
+  }
+  .threshold-line b{color:var(--emerald)}
+
+  /* ---------- Tombol aksi ---------- */
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+  .btn{
+    font:inherit;font-weight:650;cursor:pointer;border-radius:8px;
+    padding:11px 18px;border:1px solid var(--emerald);line-height:1.3;
+  }
+  .btn-primary{background:var(--emerald);color:#FBF6EC}
+  .btn-primary:hover{background:var(--emerald-2)}
+  .btn-ghost{background:transparent;color:var(--emerald)}
+  .btn-ghost:hover{background:var(--emerald-soft)}
+  .example-note{font-size:.88rem;color:var(--muted);margin:0 0 14px}
+
+  /* ---------- Tabel ledger (hero) ---------- */
+  .table-scroll{overflow-x:auto;border:1px solid var(--hairline-strong);border-radius:var(--radius);background:#fff}
+  table.ledger{border-collapse:collapse;width:100%;min-width:840px;font-variant-numeric:tabular-nums}
+  .ledger caption{
+    text-align:left;padding:12px 14px;font-family:Georgia,serif;font-weight:700;
+    font-size:1.05rem;color:var(--emerald);background:var(--panel);
+    border-bottom:1px solid var(--hairline-strong);
+  }
+  .ledger th,.ledger td{padding:8px 10px;border-bottom:1px solid #E7DEC6;text-align:right}
+  .ledger th{
+    background:var(--emerald);color:#F4EDD8;font-weight:600;font-size:.86rem;
+    text-align:right;white-space:nowrap;
+  }
+  .ledger th:first-child,.ledger td:first-child{text-align:left}
+  .ledger th.num,.ledger td.num{white-space:nowrap}
+  .ledger tbody tr:nth-child(even){background:#FDFBF4}
+  .ledger td.month{font-weight:650;color:var(--emerald)}
+  .ledger td input{
+    width:112px;padding:7px 8px;text-align:right;font:inherit;font-size:.95rem;
+    border:1px solid var(--hairline);border-radius:6px;background:#fff;color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .ledger td input:focus{border-color:var(--emerald);outline:2px solid var(--gold-bright);outline-offset:0}
+  .ledger td.total{font-weight:700}
+  .ledger td.accum{color:var(--ink-soft);white-space:normal}
+  .ledger td.accum .pay{
+    display:block;margin:4px 0 0 auto;width:max-content;padding:1px 7px;border-radius:20px;
+    background:var(--gold-soft);color:#6B5410;font-size:.78rem;font-weight:700;white-space:nowrap;
+  }
+  .ledger tfoot td{
+    background:var(--panel);font-weight:700;border-top:2px solid var(--hairline-strong);
+    border-bottom:none;
+  }
+  .ledger tfoot td.foot-label{color:var(--emerald)}
+  .table-hint{font-size:.88rem;color:var(--muted);margin:8px 2px 0}
+
+  /* ---------- Ringkasan tahun ---------- */
+  .year-strip{
+    display:flex;flex-wrap:wrap;gap:0;margin-top:16px;
+    border:1px solid var(--hairline-strong);border-radius:var(--radius);
+    background:#fff;overflow:hidden;
+  }
+  .year-strip div{flex:1 1 160px;padding:14px 16px;border-right:1px solid #E7DEC6}
+  .year-strip div:last-child{border-right:none}
+  .year-strip .k{font-size:.85rem;color:var(--muted)}
+  .year-strip .v{font-family:Georgia,serif;font-size:1.3rem;color:var(--emerald);font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ---------- Hasil: entri ledger, bukan kartu identik ---------- */
+  .results{border-top:3px double var(--gold)}
+  .result > *{min-width:0}
+  .result{
+    display:grid;grid-template-columns:1fr;gap:4px 20px;
+    padding:18px 2px;border-bottom:1px solid var(--hairline-strong);
+  }
+  @media(min-width:640px){.result{grid-template-columns:200px 1fr auto;align-items:start}}
+  .result .model{font-family:Georgia,serif;font-size:1.15rem;font-weight:700;color:var(--emerald);line-height:1.3}
+  .result .model small{display:block;font-family:system-ui,sans-serif;font-size:.85rem;font-weight:600;color:var(--muted);margin-top:2px}
+  .result .desc{color:var(--ink-soft);font-size:.96rem;max-width:60ch}
+  .result .amount{
+    font-family:Georgia,serif;font-size:1.55rem;font-weight:700;color:var(--emerald);
+    font-variant-numeric:tabular-nums;white-space:nowrap;text-align:left;
+  }
+  @media(min-width:640px){.result .amount{text-align:right}}
+  .result .amount small{display:block;font-family:system-ui,sans-serif;font-size:.82rem;font-weight:600;color:var(--muted);white-space:normal}
+  .result.recommended{
+    background:linear-gradient(90deg,var(--emerald) 0 6px,var(--emerald-soft) 6px);
+    margin:0 -18px;padding:20px 18px 20px 24px;border-bottom:none;
+    border-radius:0 10px 10px 0;
+  }
+  .result.recommended .rec-tag{
+    display:inline-block;background:var(--emerald);color:var(--gold-bright);
+    font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:6px;
+  }
+  .result.comparator{background:var(--panel);margin:0 -18px;padding:18px;border-radius:var(--radius);border-bottom:none}
+  .result.comparator .model{color:var(--ink-soft)}
+  .result.comparator .amount{color:var(--ink-soft)}
+  .comp-tag{
+    display:inline-block;background:#fff;border:1px solid var(--hairline-strong);
+    color:var(--muted);font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:6px;
+  }
+  .pay-schedule{margin:10px 0 0;padding:0;list-style:none}
+  .pay-schedule li{
+    display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;
+    padding:7px 0;border-top:1px dashed var(--hairline-strong);font-variant-numeric:tabular-nums;
+  }
+  .pay-schedule li span:first-child{color:var(--ink-soft)}
+  .pay-schedule li b{color:var(--emerald)}
+  .carry-line{margin:10px 0 0;font-size:.95rem;color:var(--ink-soft)}
+  .carry-line b{color:var(--emerald)}
+  .balance-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+  .balance-row label{font-weight:650}
+  .balance-row input{
+    flex:1 1 150px;max-width:210px;padding:8px 10px;font:inherit;text-align:right;border:1px solid var(--hairline-strong);
+    border-radius:8px;background:#fff;font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Perbandingan batang ---------- */
+  .bars{display:grid;gap:14px;margin-top:8px}
+  .bar-row{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center}
+  .bar-row .bl{font-weight:650;color:var(--emerald);font-size:.95rem}
+  .bar-track{height:22px;background:#EFE7CF;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:4px;background:var(--emerald-2)}
+  .bar-fill.c{background:var(--emerald)}
+  .bar-fill.bp{background:repeating-linear-gradient(45deg,#B9A87E 0 6px,#CFC2A0 6px 12px)}
+  .bar-row .bv{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  @media(max-width:560px){
+    .bar-row{grid-template-columns:84px 1fr;grid-template-rows:auto auto}
+    .bar-row .bv{grid-column:2;text-align:right;font-size:.9rem}
+  }
+
+  /* ---------- Penjelasan ---------- */
+  .explain{display:grid;gap:0;border:1px solid var(--hairline-strong);border-radius:var(--radius);background:#fff;overflow:hidden}
+  .explain article{padding:16px 18px;border-bottom:1px solid #E7DEC6}
+  .explain article:last-child{border-bottom:none}
+  .explain h3{font-family:Georgia,serif;color:var(--emerald);margin:0 0 4px;font-size:1.08rem}
+  .explain p{margin:0;color:var(--ink-soft);max-width:70ch}
+  .explain article.rec{background:var(--emerald-soft)}
+  .explain article.rec h3::after{
+    content:"Rekomendasi naskah";margin-left:8px;vertical-align:middle;
+    font-family:system-ui,sans-serif;font-size:.75rem;font-weight:700;
+    background:var(--emerald);color:var(--gold-bright);padding:2px 9px;border-radius:20px;
+  }
+  .milk{margin-top:16px;background:var(--panel);border-left:5px solid var(--gold);padding:14px 18px;border-radius:0 8px 8px 0}
+  .milk h3{font-family:Georgia,serif;color:var(--emerald);margin:0 0 6px;font-size:1.08rem}
+  .milk p{margin:0 0 8px;color:var(--ink-soft)}
+  .milk p:last-child{margin-bottom:0}
+  .milk b{color:var(--ink)}
+
+  /* ---------- Disclaimer & footer ---------- */
+  .disclaimer{
+    border:2px solid var(--gold);background:var(--gold-soft);
+    border-radius:var(--radius);padding:16px 18px;font-size:.98rem;color:#4A3D12;
+  }
+  .disclaimer b{color:#4A3D12}
+  footer.sources{
+    margin-top:44px;border-top:3px double var(--gold);padding-top:16px;
+    font-size:.88rem;color:var(--muted);
+  }
+  footer.sources h2{font-family:Georgia,serif;color:var(--emerald);font-size:1.05rem;margin:0 0 8px}
+  footer.sources ul{margin:0;padding-left:20px}
+  footer.sources li{margin-bottom:3px}
+  .noscript{border:2px solid var(--danger);padding:12px;border-radius:8px;margin-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="kicker">Kalkulator zakat profesi untuk kreator konten</p>
+    <h1>Berapa zakat penghasilanmu tahun ini?</h1>
+    <p class="purpose">Penghasilan kreator berubah-ubah dan datang dari banyak sumber sekaligus. Kalkulator ini menghitung zakat profesi atas penghasilan bersih multi-sumber dengan empat model perhitungan, supaya kamu bisa membandingkan dan memilih cara yang paling sesuai dengan fatwa.</p>
+    <p class="basis"><b>Dasar:</b>
+      <span>Fatwa MUI No. 3 Tahun 2003 tentang Zakat Penghasilan</span>
+      <span>Keputusan Ijtima&rsquo; Ulama VIII No. 04/2024 tentang Zakat YouTuber, Selebgram, dan Pelaku Ekonomi Kreatif Digital</span>
+      <span>SK Ketua BAZNAS No. 15/2026 tentang Nilai Nisab Zakat Pendapatan dan Jasa Tahun 2026</span>
+    </p>
+  </header>
+
+  <noscript><p class="noscript">Kalkulator ini membutuhkan JavaScript untuk menghitung. Aktifkan JavaScript, lalu muat ulang halaman.</p></noscript>
+
+  <!-- (2) Nisab & kadar -->
+  <section aria-labelledby="h-nisab">
+    <h2 id="h-nisab">Nisab dan kadar</h2>
+    <p class="lede">Nisab adalah ambang penghasilan yang wajib dizakati: senilai 85 gram emas. Angka operasionalnya ditetapkan BAZNAS setiap tahun dan bisa kamu ubah di sini.</p>
+    <div class="controls">
+      <div>
+        <label class="lbl" for="nisab">Nisab tahunan (Rp)</label>
+        <input type="text" id="nisab" inputmode="numeric" value="91.681.728" autocomplete="off">
+        <p class="hint">SK Ketua BAZNAS No. 15/2026: Rp91.681.728 per tahun, setara 85 gram emas.</p>
+      </div>
+      <div>
+        <span class="lbl" id="rate-label">Kadar zakat</span>
+        <div class="rate-toggle" role="group" aria-labelledby="rate-label">
+          <button type="button" id="rate-masehi" aria-pressed="true"><span class="pct">2,57%</span>Tahun Masehi (default)</button>
+          <button type="button" id="rate-hijriah" aria-pressed="false"><span class="pct">2,5%</span>Tahun Hijriah</button>
+        </div>
+        <p class="hint">Tahun Masehi lebih panjang sekitar 11 hari, sehingga kadarnya disesuaikan menjadi 2,57%.</p>
+      </div>
+      <p class="threshold-line">Ambang bulanan (1/12 nisab): <b id="monthly-threshold">Rp7.640.144</b> &nbsp;·&nbsp; Nisab diuji atas <b>gabungan seluruh sumber</b>, bukan per sumber.</p>
+    </div>
+  </section>
+
+  <!-- (3) Tabel input -->
+  <section aria-labelledby="h-input">
+    <h2 id="h-input">Penghasilan bersih per bulan</h2>
+    <p class="lede">Isi penghasilan bersih tiap bulan — penghasilan setelah dipotong bagian platform dan biaya langsung perolehan. Angka dalam rupiah.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="load-example">Muat contoh naskah</button>
+      <button type="button" class="btn btn-ghost" id="clear-all">Nolkan semua</button>
+    </div>
+    <p class="example-note">Contoh ilustratif dari naskah: angka hipotetis dari artikel, bukan data penelitian. Total setahun Rp453.000.000.</p>
+    <div class="table-scroll">
+      <table class="ledger">
+        <caption>Buku penghasilan — empat sumber, dua belas bulan</caption>
+        <thead>
+          <tr>
+            <th scope="col">Bulan</th>
+            <th scope="col">AdSense</th>
+            <th scope="col">Endorse</th>
+            <th scope="col">Gift live</th>
+            <th scope="col">Afiliasi</th>
+            <th scope="col">Total bulan</th>
+            <th scope="col">Akumulasi berjalan (Model C)</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body"></tbody>
+        <tfoot>
+          <tr>
+            <td class="foot-label">Total setahun</td>
+            <td class="num" id="sum-adsense">Rp0</td>
+            <td class="num" id="sum-endorse">Rp0</td>
+            <td class="num" id="sum-gift">Rp0</td>
+            <td class="num" id="sum-affiliate">Rp0</td>
+            <td class="num" id="sum-total">Rp0</td>
+            <td class="num" id="sum-carry">—</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="table-hint">Gift live dihitung setelah dikonversi menjadi uang yang bisa dicairkan, setelah potongan platform. Afiliasi dihitung saat komisinya dicairkan, bukan saat klik terjadi. AdSense dihitung saat sudah diterima di rekening kreator.</p>
+
+    <div class="year-strip" aria-label="Ringkasan tahun">
+      <div><div class="k">Total penghasilan setahun</div><div class="v" id="strip-total">Rp0</div></div>
+      <div><div class="k">Bulan di atas ambang 1/12</div><div class="v" id="strip-above">0 dari 12</div></div>
+      <div><div class="k">Sisa akumulasi Model C dibawa ke tahun berikut</div><div class="v" id="strip-carry">Rp0</div></div>
+    </div>
+  </section>
+
+  <!-- (5) Hasil -->
+  <section class="results" aria-labelledby="h-results">
+    <h2 id="h-results">Hasil perhitungan</h2>
+    <p class="lede">Keempat model memakai nisab dan kadar yang sama. Yang berbeda hanya cara menguji nisab dan waktu membayarnya.</p>
+
+    <div class="result">
+      <div class="model">Model A&prime;<small>Ambang bulanan 1/12</small></div>
+      <p class="desc">Tiap bulan diuji terhadap ambang Rp7.640.144. Bulan yang mencapai ambang langsung dizakati bulan itu juga; bulan di bawah ambang dikumpulkan dan diuji lagi di akhir tahun.</p>
+      <div class="amount"><span id="res-a">Rp0</span><small id="res-a-note"></small></div>
+    </div>
+
+    <div class="result">
+      <div class="model">Model B<small>Total penerimaan setahun</small></div>
+      <p class="desc">Seluruh penghasilan setahun dijumlahkan, lalu dizakati sekali di akhir tahun bila totalnya mencapai nisab.</p>
+      <div class="amount"><span id="res-b">Rp0</span><small id="res-b-note"></small></div>
+    </div>
+
+    <div class="result recommended">
+      <div class="model"><span class="rec-tag">Rekomendasi naskah</span><br>Model C<small>Akumulasi berjalan</small></div>
+      <div>
+        <p class="desc">Semua sumber dicatat dalam satu buku akumulasi. Setiap kali akumulasi mencapai nisab, zakat dibayar atas jumlah itu dan akumulasi diatur ulang dari nol. Sisa di bawah nisab di akhir tahun dibawa ke tahun berikut.</p>
+        <ul class="pay-schedule" id="res-c-schedule"></ul>
+        <p class="carry-line" id="res-c-carry"></p>
+      </div>
+      <div class="amount"><span id="res-c">Rp0</span><small id="res-c-note"></small></div>
+    </div>
+
+    <div class="result comparator">
+      <div class="model"><span class="comp-tag">Pembanding</span><br>Model B&prime;<small>Saldo akhir tahun</small></div>
+      <div>
+        <p class="desc">Zakat dihitung hanya atas saldo yang tersisa di akhir tahun, bukan atas total penerimaan. Model ini dicantumkan sebagai pembanding: ia mudah dilakukan secara intuitif, tetapi tidak memiliki dasar dalam kedua fatwa — penghasilan yang sudah dibelanjakan lolos dari perhitungan.</p>
+        <div class="balance-row">
+          <label for="balance">Saldo akhir tahun (Rp)</label>
+          <input type="text" id="balance" inputmode="numeric" value="100.000.000" autocomplete="off">
+        </div>
+      </div>
+      <div class="amount"><span id="res-bp">Rp0</span><small id="res-bp-note"></small></div>
+    </div>
+  </section>
+
+  <!-- (6) Perbandingan batang -->
+  <section aria-labelledby="h-bars">
+    <h2 id="h-bars">Perbandingan keempat model</h2>
+    <p class="lede">Panjang batang sebanding dengan jumlah zakat masing-masing model pada angka yang kamu isi.</p>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <!-- (7) Penjelasan -->
+  <section aria-labelledby="h-explain">
+    <h2 id="h-explain">Cara kerja tiap model</h2>
+    <p class="lede">Penjelasan singkat, sesuai rumusan dalam naskah.</p>
+    <div class="explain">
+      <article>
+        <h3>Model A&prime; — Ambang bulanan 1/12</h3>
+        <p>Setiap bulan, total penghasilan bulan itu dibandingkan dengan seperduabelas nisab. Bulan yang melampaui ambang langsung dizakati; bulan yang tidak mencapai ambang dikumpulkan dan diuji kembali di akhir tahun. Cara ini sudah dipraktikkan BAZNAS dan tetap merupakan alternatif yang sah.</p>
+      </article>
+      <article>
+        <h3>Model B — Total penerimaan setahun</h3>
+        <p>Semua penghasilan selama satu tahun dijumlahkan, lalu dizakati sekali di akhir tahun bila jumlahnya mencapai nisab. Sederhana dan menangkap penghasilan yang sudah dibelanjakan, tetapi zakat baru dibayar di akhir tahun.</p>
+      </article>
+      <article>
+        <h3>Model B&prime; — Saldo akhir tahun (pembanding)</h3>
+        <p>Zakat hanya dihitung dari uang yang masih tersisa di akhir tahun. Pada contoh naskah, dari Rp453.000.000 yang diterima hanya tersisa Rp100.000.000, sehingga zakatnya hanya Rp2.570.000 — Rp353.000.000 yang sudah dibelanjakan lolos dari perhitungan. Karena itu model ini hanya pembanding, bukan anjuran.</p>
+      </article>
+      <article class="rec">
+        <h3>Model C — Akumulasi berjalan</h3>
+        <p>Penghasilan dari semua sumber dicatat dalam satu buku akumulasi berjalan. Setiap kali akumulasi mencapai nisab, zakat dibayar saat itu juga dan akumulasi diatur ulang dari nol; sisa di bawah nisab dibawa ke tahun berikut. Model ini direkomendasikan naskah karena menerapkan keringanan bayar saat terima sekaligus aturan akumulasi dalam satu disiplin pencatatan yang cocok untuk penghasilan fluktuatif multi-sumber, memakai nisab tahunan sebagai satu-satunya ambang — paling sesuai dengan rumusan fatwa &ldquo;nisab dalam satu tahun&rdquo; — dan menangkap penghasilan yang sudah dibelanjakan.</p>
+      </article>
+    </div>
+
+    <div class="milk">
+      <h3>Kapan gift dan afiliasi dihitung? Aturan <i>milk tamm</i></h3>
+      <p><b>Gift live:</b> dihitung saat gift dapat dikonversi menjadi uang yang bisa dicairkan, bukan saat diamond diterima. Diamond di dalam aplikasi belum bisa dibelanjakan atau dipindahtangankan secara bebas, sehingga belum menjadi milik sempurna; potongan platform dikeluarkan karena bagian itu bukan milik kreator.</p>
+      <p><b>Afiliasi:</b> dihitung saat komisi dicairkan, bukan saat klik terjadi — klik belum tentu menghasilkan penjualan, sehingga komisi belum menjadi hak yang pasti.</p>
+      <p><b>AdSense:</b> dihitung saat sudah diterima di rekening kreator. Penghasilan dari konten yang bertentangan dengan syariah bukan objek zakat.</p>
+    </div>
+  </section>
+
+  <!-- (8) Disclaimer -->
+  <section aria-labelledby="h-disclaimer">
+    <div class="disclaimer" role="note">
+      <b>Kalkulator edukasi, bukan fatwa.</b> Angka contoh bersifat ilustratif. Untuk keputusan zakat, konsultasikan ke BAZNAS/LAZ.
+    </div>
+  </section>
+
+  <!-- (9) Sumber -->
+  <footer class="sources">
+    <h2>Sumber</h2>
+    <ul>
+      <li>Fatwa MUI No. 3 Tahun 2003 tentang Zakat Penghasilan.</li>
+      <li>Keputusan Ijtima&rsquo; Ulama Komisi Fatwa se-Indonesia VIII No. 04/Ijtima&rsquo; Ulama/VIII/2024 tentang Zakat YouTuber, Selebgram, dan Pelaku Ekonomi Kreatif Digital Lainnya.</li>
+      <li>Undang-Undang No. 23 Tahun 2011 tentang Pengelolaan Zakat, Pasal 4 ayat (2) huruf h dan ayat (4).</li>
+      <li>Peraturan Menteri Agama No. 31 Tahun 2019 (Pasal 26): nisab zakat pendapatan senilai 85 gram emas, kadar 2,5%.</li>
+      <li>SK Ketua BAZNAS No. 15 Tahun 2026 tentang Nilai Nisab Zakat Pendapatan dan Jasa Tahun 2026: Rp91.681.728/tahun (Rp7.640.144/bulan).</li>
+      <li>Ahmad Jamaluddin Faseh, &ldquo;Model Perhitungan dan Waktu Pembayaran Zakat Profesi bagi Content Creator Berpenghasilan Fluktuatif Multi-Sumber&rdquo; (naskah artikel, Rev2, 10 November 2026).</li>
+    </ul>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Contoh ilustratif dari naskah (angka hipotetis, dalam rupiah).
+     Bukan data penelitian. */
+  var EXAMPLE = {
+    adsense:   [20,12,30,10,25, 8,35,15,20,12,28,18],
+    endorse:   [15, 8,20, 5,10, 4,25,10,12, 6,18,10],
+    gift:      [ 5, 2, 8, 1, 4, 1,10, 3, 5, 2, 6, 4],
+    affiliate: [ 3, 1, 4, 1, 2, 0, 5, 2, 2, 1, 3, 2]
+  };
+  var MONTHS = ["Januari","Februari","Maret","April","Mei","Juni",
+                "Juli","Agustus","September","Oktober","November","Desember"];
+  var SOURCES = ["adsense","endorse","gift","affiliate"];
+  var MILLION = 1000000;
+
+  var state = {
+    nisab: 91681728,
+    rateNum: 257, rateDen: 10000,           /* Masehi 2,57% */
+    rateLabel: "2,57%",
+    balance: 100000000,
+    values: {}                                /* values[source][month] = rupiah */
+  };
+  SOURCES.forEach(function(s){
+    state.values[s] = [];
+    for (var i = 0; i < 12; i++) state.values[s][i] = 0;
+  });
+
+  /* ---------- format & parse ---------- */
+  function fmt(n){
+    n = Math.round(n);
+    return "Rp" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function fmtPlain(n){ /* tanpa "Rp", untuk isi input */
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function parseNum(str){
+    var d = String(str == null ? "" : str).replace(/[^\d]/g, "");
+    if (d === "") return 0;
+    var n = parseInt(d, 10);
+    return isNaN(n) ? 0 : n;
+  }
+  function zakat(amount){ /* aritmetika bulat: amount * num / den */
+    return Math.round(amount * state.rateNum / state.rateDen);
+  }
+
+  /* ---------- bangun tabel ---------- */
+  var tbody = document.getElementById("ledger-body");
+  var inputs = {}; /* inputs[source][month] = element */
+  SOURCES.forEach(function(s){ inputs[s] = []; });
+
+  MONTHS.forEach(function(name, m){
+    var tr = document.createElement("tr");
+    var tdM = document.createElement("td");
+    tdM.className = "month"; tdM.textContent = name;
+    tr.appendChild(tdM);
+    SOURCES.forEach(function(s){
+      var td = document.createElement("td");
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "off";
+      inp.value = "0";
+      inp.setAttribute("aria-label", s + " bulan " + name + " (rupiah)");
+      inp.dataset.source = s; inp.dataset.month = m;
+      inp.addEventListener("focus", function(){ inp.value = String(parseNum(inp.value) || 0); inp.select(); });
+      inp.addEventListener("blur", function(){ inp.value = fmtPlain(parseNum(inp.value)); });
+      inp.addEventListener("input", function(){
+        state.values[s][m] = parseNum(inp.value);
+        recalc();
+      });
+      inputs[s][m] = inp;
+      td.appendChild(inp); tr.appendChild(td);
+    });
+    var tdT = document.createElement("td");
+    tdT.className = "num total"; tdT.id = "total-" + m; tdT.textContent = "Rp0";
+    tr.appendChild(tdT);
+    var tdA = document.createElement("td");
+    tdA.className = "num accum"; tdA.id = "accum-" + m; tdA.textContent = "Rp0";
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+
+  /* ---------- hitung ---------- */
+  function monthTotal(m){
+    var t = 0;
+    SOURCES.forEach(function(s){ t += state.values[s][m] || 0; });
+    return t;
+  }
+
+  function recalc(){
+    var nisab = state.nisab;
+    var threshold = nisab / 12;
+    document.getElementById("monthly-threshold").textContent = fmt(threshold);
+
+    var totals = [];
+    var annual = 0, above = 0;
+    var sourceSums = { adsense:0, endorse:0, gift:0, affiliate:0 };
+
+    for (var m = 0; m < 12; m++){
+      var t = monthTotal(m);
+      totals[m] = t; annual += t;
+      if (t >= threshold) above++;
+      SOURCES.forEach(function(s){ sourceSums[s] += state.values[s][m] || 0; });
+      document.getElementById("total-" + m).textContent = fmt(t);
+    }
+    document.getElementById("sum-adsense").textContent = fmt(sourceSums.adsense);
+    document.getElementById("sum-endorse").textContent = fmt(sourceSums.endorse);
+    document.getElementById("sum-gift").textContent = fmt(sourceSums.gift);
+    document.getElementById("sum-affiliate").textContent = fmt(sourceSums.affiliate);
+    document.getElementById("sum-total").textContent = fmt(annual);
+
+    /* Model A': ambang bulanan; bulan di bawah ambang masuk pool, diuji akhir tahun */
+    var zA = 0, pool = 0, aPaidMonths = 0;
+    totals.forEach(function(t){
+      if (t >= threshold){ zA += zakat(t); aPaidMonths++; }
+      else { pool += t; }
+    });
+    var aPoolPaid = 0;
+    if (pool >= nisab){ aPoolPaid = zakat(pool); zA += aPoolPaid; }
+
+    /* Model B: total setahun */
+    var zB = annual >= nisab ? zakat(annual) : 0;
+
+    /* Model C: akumulasi berjalan */
+    var acc = 0, zC = 0, payments = [];
+    for (var i = 0; i < 12; i++){
+      acc += totals[i];
+      var cell = document.getElementById("accum-" + i);
+      if (acc >= nisab){
+        var pay = zakat(acc);
+        payments.push({ month: MONTHS[i], amount: pay, base: acc });
+        zC += pay;
+        cell.innerHTML = "";
+        cell.appendChild(document.createTextNode(fmt(acc)));
+        var chip = document.createElement("span");
+        chip.className = "pay"; chip.textContent = "bayar " + fmt(pay);
+        cell.appendChild(chip);
+        acc = 0;
+      } else {
+        cell.textContent = fmt(acc);
+      }
+    }
+    var carry = acc;
+
+    /* Model B': saldo akhir tahun */
+    var zBp = state.balance >= nisab ? zakat(state.balance) : 0;
+
+    /* ---- tulis hasil ---- */
+    document.getElementById("res-a").textContent = fmt(zA);
+    document.getElementById("res-a-note").textContent =
+      annual === 0 ? "Isi penghasilan untuk menghitung." :
+      (aPaidMonths === 12 ? "Dibayar tiap bulan — semua bulan di atas ambang." :
+       "Dibayar pada " + aPaidMonths + " bulan di atas ambang" +
+       (aPoolPaid > 0 ? " + pool akhir tahun " + fmt(aPoolPaid) : " · pool akhir tahun di bawah nisab, tidak dizakati") + ".");
+    document.getElementById("res-b").textContent = fmt(zB);
+    document.getElementById("res-b-note").textContent =
+      annual >= nisab ? "Sekali di akhir tahun, atas " + fmt(annual) + "." :
+      "Total setahun di bawah nisab — tidak ada zakat.";
+    document.getElementById("res-c").textContent = fmt(zC);
+    document.getElementById("res-c-note").textContent =
+      payments.length === 0 ? "Akumulasi belum mencapai nisab tahun ini." :
+      "Dibayar " + payments.length + " kali dalam setahun.";
+    var sched = document.getElementById("res-c-schedule");
+    sched.innerHTML = "";
+    payments.forEach(function(p){
+      var li = document.createElement("li");
+      var s1 = document.createElement("span");
+      s1.textContent = p.month + " — atas akumulasi " + fmt(p.base);
+      var b = document.createElement("b"); b.textContent = fmt(p.amount);
+      li.appendChild(s1); li.appendChild(b); sched.appendChild(li);
+    });
+    document.getElementById("res-c-carry").innerHTML =
+      "Sisa akumulasi <b>" + fmt(carry) + "</b> dibawa sebagai saldo awal tahun berikut.";
+    document.getElementById("sum-carry").textContent = fmt(carry);
+
+    document.getElementById("res-bp").textContent = fmt(zBp);
+    document.getElementById("res-bp-note").textContent =
+      state.balance >= nisab ? "Atas saldo " + fmt(state.balance) + " — penghasilan yang sudah dibelanjakan tidak terhitung." :
+      "Saldo di bawah nisab — tidak ada zakat.";
+
+    document.getElementById("strip-total").textContent = fmt(annual);
+    document.getElementById("strip-above").textContent = above + " dari 12";
+    document.getElementById("strip-carry").textContent = fmt(carry);
+
+    /* ---- batang perbandingan ---- */
+    var rows = [
+      { key:"a",  label:"Model A\u2032", val:zA,  cls:"" },
+      { key:"b",  label:"Model B",      val:zB,  cls:"" },
+      { key:"c",  label:"Model C",      val:zC,  cls:"c" },
+      { key:"bp", label:"Model B\u2032", val:zBp, cls:"bp" }
+    ];
+    var max = Math.max.apply(null, rows.map(function(r){ return r.val; }).concat([1]));
+    var bars = document.getElementById("bars");
+    bars.innerHTML = "";
+    rows.forEach(function(r){
+      var row = document.createElement("div"); row.className = "bar-row";
+      var bl = document.createElement("div"); bl.className = "bl"; bl.textContent = r.label;
+      var track = document.createElement("div"); track.className = "bar-track";
+      var fill = document.createElement("div"); fill.className = "bar-fill " + r.cls;
+      fill.style.width = (r.val / max * 100).toFixed(1) + "%";
+      track.appendChild(fill);
+      var bv = document.createElement("div"); bv.className = "bv"; bv.textContent = fmt(r.val);
+      row.appendChild(bl); row.appendChild(track); row.appendChild(bv);
+      bars.appendChild(row);
+    });
+  }
+
+  /* ---------- kontrol nisab & saldo ---------- */
+  function bindMoneyInput(el, get, set){
+    el.addEventListener("focus", function(){ el.value = String(parseNum(el.value) || 0); el.select(); });
+    el.addEventListener("blur", function(){ el.value = fmtPlain(parseNum(el.value)); });
+    el.addEventListener("input", function(){ set(parseNum(el.value)); recalc(); });
+  }
+  bindMoneyInput(document.getElementById("nisab"), null, function(v){ state.nisab = v; });
+  bindMoneyInput(document.getElementById("balance"), null, function(v){ state.balance = v; });
+
+  /* ---------- toggle kadar ---------- */
+  var btnM = document.getElementById("rate-masehi");
+  var btnH = document.getElementById("rate-hijriah");
+  function setRate(num, den, label, activeBtn, otherBtn){
+    state.rateNum = num; state.rateDen = den; state.rateLabel = label;
+    activeBtn.setAttribute("aria-pressed", "true");
+    otherBtn.setAttribute("aria-pressed", "false");
+    recalc();
+  }
+  btnM.addEventListener("click", function(){ setRate(257, 10000, "2,57%", btnM, btnH); });
+  btnH.addEventListener("click", function(){ setRate(25, 1000, "2,5%", btnH, btnM); });
+
+  /* ---------- tombol contoh / nolkan ---------- */
+  function setCell(s, m, rupiah){
+    state.values[s][m] = rupiah;
+    inputs[s][m].value = fmtPlain(rupiah);
+  }
+  document.getElementById("load-example").addEventListener("click", function(){
+    SOURCES.forEach(function(s){
+      for (var m = 0; m < 12; m++) setCell(s, m, EXAMPLE[s][m] * MILLION);
+    });
+    recalc();
+  });
+  document.getElementById("clear-all").addEventListener("click", function(){
+    SOURCES.forEach(function(s){
+      for (var m = 0; m < 12; m++) setCell(s, m, 0);
+    });
+    recalc();
+  });
+
+  /* Muat contoh naskah saat pertama dibuka, agar hasil verifikasi langsung terlihat. */
+  SOURCES.forEach(function(s){
+    for (var m = 0; m < 12; m++) setCell(s, m, EXAMPLE[s][m] * MILLION);
+  });
+  recalc();
+})();
+</script>
+</body>
+</html>
